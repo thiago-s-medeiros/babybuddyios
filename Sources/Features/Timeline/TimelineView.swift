@@ -517,7 +517,7 @@ struct TimelineRailRow: View {
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(entity.timestamp.formatted(date: .omitted, time: .shortened))
+                    Text(EntityFormatting.when(entity))
                         .font(.subheadline.weight(.semibold)).monospacedDigit()
                     SyncStateBadge(state: entity.syncState, blocked: blocked).font(.caption2)
                 }

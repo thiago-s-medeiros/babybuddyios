@@ -987,7 +987,7 @@ struct EntityEditorView: View {
             let key = ["weight": "weight", "height": "height",
                        "headCircumference": "head_circumference", "bmi": "bmi"][kind.rawValue]!
             p[key] = ActivityDraft.number(value) ?? 0
-            p["date"] = APIDate.dateOnly.string(from: date)
+            p["date"] = APIDate.dayString(from: date)
             p["notes"] = notes; p["tags"] = tagList
         case .temperature:
             p["temperature"] = ActivityDraft.number(value) ?? 0; p["time"] = iso(time)

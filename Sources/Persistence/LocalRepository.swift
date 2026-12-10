@@ -280,7 +280,7 @@ struct LocalRepository {
             p["start"] = iso(now)
         }
         if p["time"] is String { p["time"] = iso(now) }
-        if p["date"] is String { p["date"] = APIDate.dateOnly.string(from: now) }
+        if p["date"] is String { p["date"] = APIDate.dayString(from: now) }
 
         return create(kind: entity.kind, payload: p, source: .repeat)
     }

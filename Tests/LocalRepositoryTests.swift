@@ -141,6 +141,30 @@ final class LocalRepositoryTests: XCTestCase {
         XCTAssertEqual(end.timeIntervalSince(now), 0, accuracy: 1)
     }
 
+    /// A weigh-in cached when days were read in UTC (21:00 the day before, in UTC−3) moves to its
+    /// own day on the next pull, though the server's payload hasn't changed.
+    func testUnchangedPullRedatesAMeasurementCachedInAnotherZone() throws {
+        let payload = try JSONSerialization.data(withJSONObject: [
+            "id": 50, "child": 1, "weight": 5.4, "date": "2024-01-15", "notes": "", "tags": []] as [String: Any])
+        let weight = LocalStore.upsertFromServer(payload, kind: .weight, in: context)!
+        let localDay = APIDate.parseDay("2024-01-15")!
+        XCTAssertEqual(weight.timestamp, localDay)
+
+        weight.timestamp = localDay.addingTimeInterval(-3 * 3600) // the old 21:00 the day before
+        LocalStore.upsertFromServer(payload, kind: .weight, in: context)
+        XCTAssertEqual(weight.timestamp, localDay)
+    }
+
+    /// A repeated weigh-in is dated today where the phone is, and sorts at the start of that day.
+    func testRepeatEventRedatesMeasurementToTheLocalDay() throws {
+        let entity = repo.create(kind: .weight, payload: ["child": 1, "weight": 5.4, "date": "2024-01-15"])!
+        let now = Date()
+        let copy = repo.repeatEvent(entity, now: now)!
+
+        XCTAssertEqual(copy.payloadObject["date"] as? String, APIDate.dayString(from: now))
+        XCTAssertEqual(copy.timestamp, Calendar.current.startOfDay(for: now))
+    }
+
     func testRepeatEventRestampsTimeStampedRecord() throws {
         let entity = repo.create(kind: .note, payload: [
             "child": 1, "time": "2024-01-15T10:00:00-05:00", "note": "hello"])!

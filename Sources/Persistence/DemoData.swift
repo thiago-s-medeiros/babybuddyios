@@ -81,7 +81,7 @@ enum DemoData {
             "id": 40, "child": 1, "name": "Tummy time", "start": iso(8),
         ], context)
         insert(.weight, id: 50, [
-            "id": 50, "child": 1, "weight": 5.4, "date": APIDate.dateOnly.string(from: now), "tags": [],
+            "id": 50, "child": 1, "weight": 5.4, "date": APIDate.dayString(from: now), "tags": [],
         ], context)
         insert(.note, id: 60, [
             "id": 60, "child": 1, "time": iso(150), "note": "Looking out at the garden.",

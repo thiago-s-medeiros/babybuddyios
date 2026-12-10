@@ -47,20 +47,47 @@ enum APIDate {
         return f
     }()
 
-    /// `YYYY-MM-DD` (birth_date and measurement dates can be date-only).
-    static let dateOnly: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(secondsFromGMT: 0)
-        f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
-
     static func parse(_ raw: String) -> Date? {
         if let d = isoFractional.date(from: raw) { return d }
         if let d = isoDateTime.date(from: raw) { return d }
-        if let d = dateOnly.date(from: raw) { return d }
+        if let d = parseDay(raw) { return d }
         return nil
+    }
+
+    // MARK: Calendar days
+
+    // Baby Buddy's `DateField`s (`birth_date`, and `date` on weight, height, head circumference
+    // and BMI) hold a calendar day with no time and no zone. Upstream checks one against
+    // `timezone.localdate()` and refuses a day after today. These were read and written in UTC,
+    // so in UTC−3 a measurement showed at 21:00 the day before, and one saved from 21:00 on
+    // went up as tomorrow's date. A day is now read and written in the device's time zone.
+
+    /// The `YYYY-MM-DD` day `date` falls on in `timeZone`.
+    static func dayString(from date: Date, in timeZone: TimeZone = .autoupdatingCurrent) -> String {
+        let c = gregorian(in: timeZone).dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
+    /// The start, in `timeZone`, of the day a `YYYY-MM-DD` string names; nil for anything else.
+    static func parseDay(_ raw: String, in timeZone: TimeZone = .autoupdatingCurrent) -> Date? {
+        let parts = raw.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+              raw.allSatisfy({ $0 == "-" || ("0"..."9").contains($0) }),
+              let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]) else { return nil }
+        let calendar = gregorian(in: timeZone)
+        // From noon back to the start of the day: where daylight saving time begins at midnight
+        // (as Brazil's did), that day has no 00:00 and starts at 01:00.
+        guard let noon = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
+        else { return nil }
+        let check = calendar.dateComponents([.year, .month, .day], from: noon)
+        guard check.year == year, check.month == month, check.day == day else { return nil } // 2024-02-30
+        return calendar.startOfDay(for: noon)
+    }
+
+    private static func gregorian(in timeZone: TimeZone) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
     }
 }
 

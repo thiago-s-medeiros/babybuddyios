@@ -74,7 +74,13 @@ enum LocalStore {
             // the whole store every time (avoids write churn and keeps `hasChanges` meaningful for
             // "did this sync actually change anything"). Volatile fields are ignored so a running
             // timer's ever-advancing `duration` doesn't count as a change.
-            if payloadsEquivalent(existing.payload, payload) { return existing }
+            if payloadsEquivalent(existing.payload, payload) {
+                // A measurement's day is placed in the phone's time zone, so the same payload can
+                // need a new timestamp: one cached when days were read in UTC, or after travel.
+                let timestamp = kind.timestamp(from: obj)
+                if existing.timestamp != timestamp { existing.timestamp = timestamp }
+                return existing
+            }
             existing.payload = payload
             existing.baseSnapshot = payload
             existing.timestamp = kind.timestamp(from: obj)

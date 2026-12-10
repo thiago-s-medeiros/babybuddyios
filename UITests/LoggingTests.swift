@@ -221,6 +221,29 @@ final class LoggingTests: UITestCase {
         expectGone(bar)
     }
 
+    /// A weigh-in is dated today where the phone is, and shows as a day, not a time. Baby Buddy
+    /// keeps a measurement's date without a time; it used to be read and written in UTC, so in
+    /// UTC−3 every one showed at 9:00 PM the day before, and one saved after 9:00 PM went up as
+    /// tomorrow, which the server refuses.
+    func testMeasurementIsDatedTodayInThePhonesTimeZone() {
+        let zone = TimeZone(identifier: "America/Sao_Paulo")!
+        let today = Date().formatted(Date.FormatStyle(locale: Locale(identifier: "en_US"), timeZone: zone)
+            .month(.abbreviated).day())
+        launch(["TZ": zone.identifier])
+        openEditor("Weight")
+        let bar = expect(app.navigationBars["New Weight"])
+        let value = app.textFields["0"]
+        value.tap()
+        value.typeText("7.25")
+        tap(bar.buttons["Save"])
+        expectGone(bar)
+
+        tap(tab("Timeline"))
+        let row = expect(element(labeled: "Weight, 7.25"))
+        XCTAssertTrue(row.label.contains(today), "\(row.label) should be dated \(today)")
+        XCTAssertFalse(row.label.contains(":"), "A measurement has no time of day: \(row.label)")
+    }
+
     /// Baby Buddy refuses a feeding that overlaps another, so the editor names the cached one it
     /// would overlap. Only a warning: Save stays enabled. The seeded feeding ran 90 to 70 minutes
     /// before launch; a new one started 80 minutes ago and ending now overlaps it.

@@ -52,6 +52,10 @@ enum EntityKind: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// Whether the record's time is a calendar day with no time of day (a Baby Buddy `DateField`):
+    /// the growth measurements. It reads as the day's start, so it's shown as a day, never a time.
+    var isDateOnly: Bool { timeField == "date" }
+
     /// Whether bulk pulls window this kind to a rolling date range (and so support on-demand
     /// "load older" paging). Children and timers are low-volume metadata; the growth
     /// measurements are infrequent *and* the API exposes no range filter for them

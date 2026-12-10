@@ -8,6 +8,14 @@ enum EntityFormatting {
 
     static func subtitle(_ entity: LocalEntity) -> String? { subtitle(entity, unit: .current) }
 
+    /// When the record happened, as a row shows it: the time of day, or for a measurement, which
+    /// Baby Buddy keeps as a day without a time, the day ("Dec 10").
+    static func when(_ entity: LocalEntity) -> String {
+        entity.kind.isDateOnly
+            ? entity.timestamp.formatted(.dateTime.month(.abbreviated).day())
+            : entity.timestamp.formatted(date: .omitted, time: .shortened)
+    }
+
     /// `unit` is the phone's temperature unit; a row that watches the setting passes it, so it
     /// redraws when the setting changes.
     static func subtitle(_ entity: LocalEntity, unit: TemperatureUnit) -> String? {
@@ -74,7 +82,7 @@ enum EntityFormatting {
     static func accessibilityLabel(_ entity: LocalEntity, blocked: Bool = false) -> String {
         var parts: [String] = [title(entity)]
         if let subtitle = subtitle(entity), !subtitle.isEmpty { parts.append(subtitle) }
-        parts.append(entity.timestamp.formatted(date: .omitted, time: .shortened))
+        parts.append(when(entity))
         switch entity.syncState {
         case .pendingCreate, .pendingUpdate, .pendingDelete:
             parts.append(blocked ? "sync needs attention" : "waiting to sync")

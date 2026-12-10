@@ -170,10 +170,14 @@ struct EventRow: View {
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(entity.timestamp.formatted(date: .omitted, time: .shortened))
+                    Text(EntityFormatting.when(entity))
                         .font(.subheadline.weight(.semibold)).monospacedDigit()
-                    Text(entity.timestamp, format: .relative(presentation: .named))
-                        .font(.caption2).foregroundStyle(.tertiary)
+                    // A measurement's day starts at midnight: "14 hours ago" for this morning's
+                    // weigh-in would be wrong, and the day above already says when.
+                    if !entity.kind.isDateOnly {
+                        Text(entity.timestamp, format: .relative(presentation: .named))
+                            .font(.caption2).foregroundStyle(.tertiary)
+                    }
                 }
             }
         }
